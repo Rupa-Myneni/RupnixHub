@@ -32,20 +32,34 @@ public class SecurityConfig {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
-    // Configure CORS for React frontend
+    // CORS Configuration
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-                List.of("http://localhost:5173"));
+        // Allow local development and deployed frontend
+        configuration.setAllowedOrigins(List.of(
+                "http://localhost:5173",
+                "https://rupnixhub-frontend.onrender.com"
+        ));
 
-        configuration.setAllowedMethods(
-                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        // Allowed HTTP methods
+        configuration.setAllowedMethods(List.of(
+                "GET",
+                "POST",
+                "PUT",
+                "DELETE",
+                "OPTIONS"
+        ));
 
-        configuration.setAllowedHeaders(
-                List.of("Authorization", "Content-Type"));
+        // Allow request headers
+        configuration.setAllowedHeaders(List.of("*"));
+
+        // Expose response headers
+        configuration.setExposedHeaders(List.of(
+                "Authorization"
+        ));
 
         configuration.setAllowCredentials(false);
 
@@ -59,6 +73,7 @@ public class SecurityConfig {
         return source;
     }
 
+    // Spring Security Configuration
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http) throws Exception {
@@ -79,11 +94,13 @@ public class SecurityConfig {
                 )
             )
 
-            // Configure permissions
+            // Endpoint permissions
             .authorizeHttpRequests(auth -> auth
 
-                // Allow CORS preflight requests
-                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                // Allow browser preflight requests
+                .requestMatchers(
+                    HttpMethod.OPTIONS, "/**"
+                ).permitAll()
 
                 // Public registration and login
                 .requestMatchers(
@@ -97,50 +114,65 @@ public class SecurityConfig {
                     "/api/products/**"
                 ).permitAll()
 
-                // Only admins can manage products
-                .requestMatchers("/api/products/**")
-                .hasRole("ADMIN")
+                // Admin product management
+                .requestMatchers(
+                    "/api/products/**"
+                ).hasRole("ADMIN")
 
-                // Only customers can use cart and orders
+                // Customer cart and orders
                 .requestMatchers(
                     "/api/cart/**",
                     "/api/orders/**"
                 ).hasRole("CUSTOMER")
 
                 // Public hello endpoint
-                .requestMatchers("/hello").permitAll()
+                .requestMatchers(
+                    "/hello"
+                ).permitAll()
 
-                // Public Swagger documentation
+                // Swagger documentation
                 .requestMatchers(
                     "/swagger-ui/**",
                     "/swagger-ui.html",
                     "/v3/api-docs/**"
                 ).permitAll()
 
-                // Protect remaining endpoints
+                // All other endpoints require authentication
                 .anyRequest().authenticated()
             )
 
-            // Handle authentication errors
+            // Authentication and authorization errors
             .exceptionHandling(exception -> exception
 
-                .authenticationEntryPoint((request, response, authException) -> {
-                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                    response.setContentType("application/json");
+                .authenticationEntryPoint(
+                    (request, response, authException) -> {
 
-                    response.getWriter().write(
-                        "{\"status\":401,\"error\":\"Unauthorized\",\"message\":\"Authentication is required or the token is invalid or expired\"}"
-                    );
-                })
+                        response.setStatus(
+                            HttpServletResponse.SC_UNAUTHORIZED
+                        );
 
-                .accessDeniedHandler((request, response, accessDeniedException) -> {
-                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                    response.setContentType("application/json");
+                        response.setContentType("application/json");
 
-                    response.getWriter().write(
-                        "{\"status\":403,\"error\":\"Forbidden\",\"message\":\"You do not have permission to access this resource\"}"
-                    );
-                })
+                        response.getWriter().write(
+                            "{\"status\":401,\"error\":\"Unauthorized\",\"message\":\"Authentication is required or the token is invalid or expired\"}"
+                        );
+                    }
+                )
+
+                .accessDeniedHandler(
+                    (request, response, accessDeniedException) -> {
+
+                        response.setStatus(
+                            HttpServletResponse.SC_FORBIDDEN
+                        );
+
+                        response.setContentType("application/json");
+
+                        response.getWriter().write(
+                            "{\"status\":403,\"error\":\"Forbidden\",\"message\":\"You do not have permission to access this resource\"}"
+                        );
+                    }
+                )
             )
 
             // Add JWT authentication filter
