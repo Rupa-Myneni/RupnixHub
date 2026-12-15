@@ -34,7 +34,7 @@ function App() {
   const [ordersLoading, setOrdersLoading] = useState(false)
   const [ordersError, setOrdersError] = useState('')
 
-  const API_URL = 'http://localhost:8080/api'
+  const API_URL = 'https://rupnixhub-backend.onrender.com/api'
 
   const isAdmin = currentUser?.role === 'ADMIN'
 
