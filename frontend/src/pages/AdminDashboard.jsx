@@ -1,65 +1,67 @@
-import { useEffect, useState } from 'react'
+import API_URL from '../api';
+import { useEffect, useState } from 'react';
 
 function AdminDashboard({ onProductsChanged }) {
-  const [products, setProducts] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [message, setMessage] = useState('')
-  const [editingId, setEditingId] = useState(null)
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState('');
+  const [editingId, setEditingId] = useState(null);
 
   const [form, setForm] = useState({
     name: '',
     description: '',
     price: '',
     quantity: ''
-  })
+  });
 
-  const token = localStorage.getItem('token')
+  const token = localStorage.getItem('token');
 
   // LOAD PRODUCTS
   const loadProducts = async () => {
     try {
-      setLoading(true)
+      setLoading(true);
 
-      const response = await fetch('http://localhost:8080/api/products', {
+      const response = await fetch(`${API_URL}/products`, {
         headers: {
           Authorization: `Bearer ${token}`
         }
-      })
+      });
 
       if (!response.ok) {
-        throw new Error('Failed to load products')
+        throw new Error('Failed to load products');
       }
 
-      const data = await response.json()
-      setProducts(data)
+      const data = await response.json();
+      setProducts(data);
 
     } catch (error) {
-      setMessage(error.message)
+      console.error(error);
+      setMessage(error.message);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
-    loadProducts()
-  }, [])
+    loadProducts();
+  }, []);
 
   // REFRESH CUSTOMER CATALOGUE
   const refreshAllProducts = async () => {
-    await loadProducts()
+    await loadProducts();
 
     if (onProductsChanged) {
-      await onProductsChanged()
+      await onProductsChanged();
     }
-  }
+  };
 
   // FORM INPUTS
   const handleChange = (e) => {
     setForm({
       ...form,
       [e.target.name]: e.target.value
-    })
-  }
+    });
+  };
 
   // RESET FORM
   const resetForm = () => {
@@ -68,27 +70,27 @@ function AdminDashboard({ onProductsChanged }) {
       description: '',
       price: '',
       quantity: ''
-    })
+    });
 
-    setEditingId(null)
-  }
+    setEditingId(null);
+  };
 
   // ADD OR UPDATE PRODUCT
   const handleSubmit = async (e) => {
-    e.preventDefault()
-    setMessage('')
+    e.preventDefault();
+    setMessage('');
 
     const productData = {
       name: form.name,
       description: form.description,
       price: Number(form.price),
       quantity: Number(form.quantity)
-    }
+    };
 
     try {
       const url = editingId
-        ? `http://localhost:8080/api/products/${editingId}`
-        : 'http://localhost:8080/api/products'
+        ? `${API_URL}/products/${editingId}`
+        : `${API_URL}/products`;
 
       const response = await fetch(url, {
         method: editingId ? 'PUT' : 'POST',
@@ -97,87 +99,87 @@ function AdminDashboard({ onProductsChanged }) {
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify(productData)
-      })
+      });
 
       if (!response.ok) {
-        const errorText = await response.text()
-        throw new Error(errorText || 'Unable to save product')
+        const errorText = await response.text();
+        throw new Error(errorText || 'Unable to save product');
       }
 
       setMessage(
         editingId
           ? 'Product updated successfully!'
           : 'Product added successfully!'
-      )
+      );
 
-      resetForm()
+      resetForm();
 
-      await refreshAllProducts()
+      await refreshAllProducts();
 
     } catch (error) {
-      setMessage(error.message)
+      setMessage(error.message);
     }
-  }
+  };
 
   // EDIT PRODUCT
   const handleEdit = (product) => {
-    setEditingId(product.id)
+    setEditingId(product.id);
 
     setForm({
       name: product.name,
       description: product.description,
       price: product.price,
       quantity: product.quantity
-    })
+    });
 
-    setMessage('')
+    setMessage('');
 
     window.scrollTo({
       top: 0,
       behavior: 'smooth'
-    })
-  }
+    });
+  };
 
   // DELETE PRODUCT
   const handleDelete = async (product) => {
     const confirmed = window.confirm(
       `Are you sure you want to delete "${product.name}"?`
-    )
+    );
 
     if (!confirmed) {
-      return
+      return;
     }
 
-    setMessage('')
+    setMessage('');
 
     try {
       const response = await fetch(
-        `http://localhost:8080/api/products/${product.id}`,
+        `${API_URL}/products/${product.id}`,
         {
           method: 'DELETE',
           headers: {
             Authorization: `Bearer ${token}`
           }
         }
-      )
+      );
 
       if (!response.ok) {
-        const errorText = await response.text()
-        throw new Error(errorText || 'Unable to delete product')
+        const errorText = await response.text();
+        throw new Error(errorText || 'Unable to delete product');
       }
 
       if (editingId === product.id) {
-        resetForm()
+        resetForm();
       }
 
-      setMessage('Product deleted successfully!')
+      setMessage('Product deleted successfully!');
 
-      await refreshAllProducts()
+      await refreshAllProducts();
 
     } catch (error) {
-      setMessage(error.message)
+      setMessage(error.message);
     }
-  }
+  };
 
   return (
     <div className="admin-dashboard">
@@ -298,7 +300,6 @@ function AdminDashboard({ onProductsChanged }) {
               </button>
 
             </div>
-
           ))
         )}
 
@@ -312,7 +313,7 @@ function AdminDashboard({ onProductsChanged }) {
       </div>
 
     </div>
-  )
+  );
 }
 
-export default AdminDashboard
+export default AdminDashboard;

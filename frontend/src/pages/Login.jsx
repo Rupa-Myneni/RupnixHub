@@ -1,3 +1,4 @@
+import API_URL from '../api';
 import { useState } from "react";
 
 function Login({ onLogin, onSwitchToRegister }) {
@@ -12,7 +13,7 @@ function Login({ onLogin, onSwitchToRegister }) {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:8080/api/users/login", {
+      const response = await fetch(`${API_URL}/users/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

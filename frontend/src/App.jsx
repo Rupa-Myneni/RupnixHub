@@ -1,108 +1,106 @@
-import { useState, useEffect, useCallback } from 'react'
-import './App.css'
+import API_URL from './api';
+import { useState, useEffect, useCallback } from 'react';
+import './App.css';
 
-import Login from './pages/Login'
-import Register from './pages/Register'
-import AdminDashboard from './pages/AdminDashboard'
+import Login from './pages/Login';
+import Register from './pages/Register';
+import AdminDashboard from './pages/AdminDashboard';
 
 function App() {
-  const [products, setProducts] = useState([])
-  const [cart, setCart] = useState([])
-  const [showCart, setShowCart] = useState(false)
-  const [showAdmin, setShowAdmin] = useState(false)
+  const [products, setProducts] = useState([]);
+  const [cart, setCart] = useState([]);
+  const [showCart, setShowCart] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(false);
 
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [cartMessage, setCartMessage] = useState('')
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [cartMessage, setCartMessage] = useState('');
 
-  const [authPage, setAuthPage] = useState('')
+  const [authPage, setAuthPage] = useState('');
 
   const [currentUser, setCurrentUser] = useState(() => {
     try {
-      const savedUser = localStorage.getItem('user')
-      return savedUser ? JSON.parse(savedUser) : null
+      const savedUser = localStorage.getItem('user');
+      return savedUser ? JSON.parse(savedUser) : null;
     } catch {
-      return null
+      return null;
     }
-  })
+  });
 
-  const [placingOrder, setPlacingOrder] = useState(false)
-  const [orderMessage, setOrderMessage] = useState('')
+  const [placingOrder, setPlacingOrder] = useState(false);
+  const [orderMessage, setOrderMessage] = useState('');
 
-  const [showOrders, setShowOrders] = useState(false)
-  const [orders, setOrders] = useState([])
-  const [ordersLoading, setOrdersLoading] = useState(false)
-  const [ordersError, setOrdersError] = useState('')
+  const [showOrders, setShowOrders] = useState(false);
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
 
-  const API_URL = 'https://rupnixhub-backend.onrender.com/api'
-
-  const isAdmin = currentUser?.role === 'ADMIN'
+  const isAdmin = currentUser?.role === 'ADMIN';
 
   // PRODUCT IMAGES
   const getProductImage = (name) => {
-    const productName = name.toLowerCase()
+    const productName = name.toLowerCase();
 
     if (productName.includes('laptop')) {
-      return 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=500'
+      return 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=500';
     }
 
     if (productName.includes('keyboard')) {
-      return 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=500'
+      return 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=500';
     }
 
     if (productName.includes('mouse')) {
-      return 'https://images.unsplash.com/photo-1527814050087-3793815479db?w=500'
+      return 'https://images.unsplash.com/photo-1527814050087-3793815479db?w=500';
     }
 
     if (productName.includes('headphone')) {
-      return 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500'
+      return 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500';
     }
 
     if (productName.includes('watch')) {
-      return 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500'
+      return 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500';
     }
 
     if (productName.includes('speaker')) {
-      return 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=500'
+      return 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=500';
     }
 
-    return 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=500'
-  }
+    return 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=500';
+  };
 
   // LOAD PRODUCTS
   const loadProducts = useCallback(async () => {
     try {
-      setLoading(true)
-      setError('')
+      setLoading(true);
+      setError('');
 
-      const response = await fetch(`${API_URL}/products`)
+      const response = await fetch(`${API_URL}/products`);
 
       if (!response.ok) {
-        throw new Error('Unable to fetch products')
+        throw new Error('Unable to fetch products');
       }
 
-      const data = await response.json()
-      setProducts(data)
-
+      const data = await response.json();
+      setProducts(data);
     } catch (error) {
-      console.error(error)
-      setError('Could not load products. Please try again.')
+      console.error(error);
+      setError('Could not load products. Please try again.');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [])
+  }, []);
 
   useEffect(() => {
-    loadProducts()
-  }, [loadProducts])
+    loadProducts();
+  }, [loadProducts]);
 
   // LOAD CART
   const loadCart = async () => {
-    const token = localStorage.getItem('token')
+    const token = localStorage.getItem('token');
 
     if (!token || isAdmin) {
-      setCart([])
-      return
+      setCart([]);
+      return;
     }
 
     try {
@@ -110,121 +108,119 @@ function App() {
         headers: {
           Authorization: `Bearer ${token}`,
         },
-      })
+      });
 
       if (!response.ok) {
-        throw new Error('Could not load your cart')
+        throw new Error('Could not load your cart');
       }
 
-      const data = await response.json()
+      const data = await response.json();
 
       const formattedCart = data.map((item) => ({
         ...item.product,
         cartItemId: item.id,
         quantity: item.quantity,
         subtotal: Number(item.subtotal),
-      }))
+      }));
 
-      setCart(formattedCart)
-
+      setCart(formattedCart);
     } catch (error) {
-      console.error(error)
-      setCartMessage(error.message)
+      console.error(error);
+      setCartMessage(error.message);
     }
-  }
+  };
 
   useEffect(() => {
     if (currentUser && !isAdmin) {
-      loadCart()
+      loadCart();
     } else {
-      setCart([])
+      setCart([]);
     }
-  }, [currentUser])
+  }, [currentUser]);
 
   // LOAD ORDERS
   const loadOrders = async () => {
-    const token = localStorage.getItem('token')
+    const token = localStorage.getItem('token');
 
     if (!token) {
-      setOrdersError('Please login to view your orders.')
-      return
+      setOrdersError('Please login to view your orders.');
+      return;
     }
 
     try {
-      setOrdersLoading(true)
-      setOrdersError('')
+      setOrdersLoading(true);
+      setOrdersError('');
 
       const response = await fetch(`${API_URL}/orders`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
-      })
+      });
 
       if (!response.ok) {
-        throw new Error('Could not load your order history.')
+        throw new Error('Could not load your order history.');
       }
 
-      const data = await response.json()
-      setOrders(data)
-
+      const data = await response.json();
+      setOrders(data);
     } catch (error) {
-      console.error(error)
-      setOrdersError(error.message)
+      console.error(error);
+      setOrdersError(error.message);
     } finally {
-      setOrdersLoading(false)
+      setOrdersLoading(false);
     }
-  }
+  };
 
   // OPEN ORDER HISTORY
   const openOrderHistory = async () => {
-    setShowCart(false)
-    setShowAdmin(false)
-    setShowOrders(true)
-    setOrderMessage('')
-    await loadOrders()
-  }
+    setShowCart(false);
+    setShowAdmin(false);
+    setShowOrders(true);
+    setOrderMessage('');
+    await loadOrders();
+  };
 
   // LOGIN
   const handleLogin = (userData) => {
-    setCurrentUser(userData)
-    setAuthPage('')
-    setCartMessage('')
-  }
+    setCurrentUser(userData);
+    setAuthPage('');
+    setCartMessage('');
+  };
 
   // REGISTER
   const handleRegister = () => {
-    setAuthPage('login')
-  }
+    setAuthPage('login');
+  };
 
   // LOGOUT
   const handleLogout = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
 
-    setCurrentUser(null)
-    setCart([])
-    setOrders([])
-    setShowCart(false)
-    setShowOrders(false)
-    setShowAdmin(false)
-    setAuthPage('')
-    setCartMessage('')
-    setOrderMessage('')
-  }
+    setCurrentUser(null);
+    setCart([]);
+    setOrders([]);
+    setShowCart(false);
+    setShowOrders(false);
+    setShowAdmin(false);
+    setAuthPage('');
+    setCartMessage('');
+    setOrderMessage('');
+  };
 
   // ADD TO CART
   const addToCart = async (product) => {
-    const token = localStorage.getItem('token')
+    const token = localStorage.getItem('token');
 
     if (!token) {
-      setAuthPage('login')
-      setCartMessage('Please login before adding products to your cart.')
-      return
+      setAuthPage('login');
+      setCartMessage('Please login before adding products to your cart.');
+      return;
     }
 
     if (isAdmin) {
-      setCartMessage('Admin accounts cannot use the customer cart.')
-      return
+      setCartMessage('Admin accounts cannot use the customer cart.');
+      return;
     }
 
     try {
@@ -238,32 +234,31 @@ function App() {
           productId: product.id,
           quantity: 1,
         }),
-      })
+      });
 
       if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.message || 'Could not add product to cart')
+        const data = await response.json();
+        throw new Error(data.message || 'Could not add product to cart');
       }
 
-      await loadCart()
+      await loadCart();
 
-      setCartMessage(`${product.name} added to your cart!`)
-      setShowCart(true)
-      setShowOrders(false)
-      setShowAdmin(false)
-      setOrderMessage('')
-
+      setCartMessage(`${product.name} added to your cart!`);
+      setShowCart(true);
+      setShowOrders(false);
+      setShowAdmin(false);
+      setOrderMessage('');
     } catch (error) {
-      console.error(error)
-      setCartMessage(error.message)
+      console.error(error);
+      setCartMessage(error.message);
     }
-  }
+  };
 
   // UPDATE CART
   const updateCartQuantity = async (cartItemId, quantity) => {
-    const token = localStorage.getItem('token')
+    const token = localStorage.getItem('token');
 
-    if (quantity < 1) return
+    if (quantity < 1) return;
 
     try {
       const response = await fetch(
@@ -276,25 +271,24 @@ function App() {
           },
           body: JSON.stringify({ quantity }),
         }
-      )
+      );
 
       if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.message || 'Could not update quantity')
+        const data = await response.json();
+        throw new Error(data.message || 'Could not update quantity');
       }
 
-      await loadCart()
-      setCartMessage('Cart updated successfully!')
-
+      await loadCart();
+      setCartMessage('Cart updated successfully!');
     } catch (error) {
-      console.error(error)
-      setCartMessage(error.message)
+      console.error(error);
+      setCartMessage(error.message);
     }
-  }
+  };
 
   // REMOVE FROM CART
   const removeFromCart = async (cartItemId) => {
-    const token = localStorage.getItem('token')
+    const token = localStorage.getItem('token');
 
     try {
       const response = await fetch(
@@ -305,84 +299,82 @@ function App() {
             Authorization: `Bearer ${token}`,
           },
         }
-      )
+      );
 
       if (!response.ok) {
-        throw new Error('Could not remove item from cart')
+        throw new Error('Could not remove item from cart');
       }
 
-      await loadCart()
-      setCartMessage('Item removed successfully!')
-
+      await loadCart();
+      setCartMessage('Item removed successfully!');
     } catch (error) {
-      console.error(error)
-      setCartMessage(error.message)
+      console.error(error);
+      setCartMessage(error.message);
     }
-  }
+  };
 
   // PLACE ORDER
   const placeOrder = async () => {
-    const token = localStorage.getItem('token')
+    const token = localStorage.getItem('token');
 
     if (!token) {
-      setAuthPage('login')
-      return
+      setAuthPage('login');
+      return;
     }
 
     if (cart.length === 0) {
-      setOrderMessage('Your cart is empty.')
-      return
+      setOrderMessage('Your cart is empty.');
+      return;
     }
 
     try {
-      setPlacingOrder(true)
-      setOrderMessage('')
-      setCartMessage('')
+      setPlacingOrder(true);
+      setOrderMessage('');
+      setCartMessage('');
 
       const response = await fetch(`${API_URL}/orders/place`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
         },
-      })
+      });
 
       if (!response.ok) {
-        let errorMessage = 'Could not place your order.'
+        let errorMessage = 'Could not place your order.';
 
         try {
-          const data = await response.json()
-          errorMessage = data.message || errorMessage
+          const data = await response.json();
+          errorMessage = data.message || errorMessage;
         } catch {
           // Keep default error message.
         }
 
-        throw new Error(errorMessage)
+        throw new Error(errorMessage);
       }
 
-      await loadCart()
+      await loadCart();
 
-      setOrderMessage('🎉 Your order has been placed successfully!')
+      setOrderMessage('🎉 Your order has been placed successfully!');
 
-      await loadOrders()
-
+      await loadOrders();
     } catch (error) {
-      console.error(error)
-      setOrderMessage(error.message)
+      console.error(error);
+      setOrderMessage(error.message);
     } finally {
-      setPlacingOrder(false)
+      setPlacingOrder(false);
     }
-  }
+  };
 
   // CART CALCULATIONS
   const cartCount = cart.reduce(
     (total, item) => total + item.quantity,
     0
-  )
+  );
 
   const cartTotal = cart.reduce(
     (total, item) => total + item.subtotal,
     0
-  )
+  );
 
   return (
     <div className="app">
@@ -408,9 +400,9 @@ function App() {
                 <button
                   className="cart-button"
                   onClick={() => {
-                    setShowAdmin(true)
-                    setShowCart(false)
-                    setShowOrders(false)
+                    setShowAdmin(true);
+                    setShowCart(false);
+                    setShowOrders(false);
                   }}
                 >
                   Admin Dashboard
@@ -453,11 +445,11 @@ function App() {
             <button
               className="cart-button"
               onClick={() => {
-                setShowCart(!showCart)
-                setShowOrders(false)
-                setShowAdmin(false)
-                setCartMessage('')
-                setOrderMessage('')
+                setShowCart(!showCart);
+                setShowOrders(false);
+                setShowAdmin(false);
+                setCartMessage('');
+                setOrderMessage('');
               }}
             >
               🛒 Cart ({cartCount})
@@ -694,7 +686,7 @@ function App() {
                       src={getProductImage(product.name)}
                       alt={product.name}
                       onError={(event) => {
-                        event.currentTarget.style.display = 'none'
+                        event.currentTarget.style.display = 'none';
                       }}
                     />
                   </div>
@@ -737,7 +729,7 @@ function App() {
       </footer>
 
     </div>
-  )
+  );
 }
 
-export default App
+export default App;

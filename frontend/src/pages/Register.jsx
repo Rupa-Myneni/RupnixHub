@@ -1,3 +1,4 @@
+import API_URL from '../api';
 import { useState } from "react";
 
 function Register({ onRegister, onSwitchToLogin }) {
@@ -14,7 +15,7 @@ function Register({ onRegister, onSwitchToLogin }) {
 
     try {
       const response = await fetch(
-        "http://localhost:8080/api/users/register",
+        `${API_URL}/users/register`,
         {
           method: "POST",
           headers: {
