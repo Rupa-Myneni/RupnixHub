@@ -107,4 +107,8 @@ public class OrderService {
 
         return orderRepository.findByUserOrderByOrderDateDesc(user);
     }
+    // Get all orders for admin
+    public List<Order> getAllOrders() {
+        return orderRepository.findAllByOrderByOrderDateDesc();
+}
 }

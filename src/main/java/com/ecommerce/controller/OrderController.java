@@ -54,4 +54,16 @@ public class OrderController {
 
         return ResponseEntity.ok(orders);
     }
+    // View all orders (Admin only)
+@GetMapping("/admin/all")
+public ResponseEntity<List<OrderDTO>> getAllOrders() {
+
+    List<OrderDTO> orders = orderService
+            .getAllOrders()
+            .stream()
+            .map(DTOMapper::toOrderDTO)
+            .toList();
+
+    return ResponseEntity.ok(orders);
+}
 }

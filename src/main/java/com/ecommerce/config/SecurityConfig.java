@@ -119,7 +119,12 @@ public class SecurityConfig {
                     "/api/products/**"
                 ).hasRole("ADMIN")
 
-                // Customer cart and orders
+                // Admin access to all orders
+                .requestMatchers(
+                    "/api/orders/admin/**"
+                ).hasRole("ADMIN")
+
+                // Customer cart and order access
                 .requestMatchers(
                     "/api/cart/**",
                     "/api/orders/**"
