@@ -3,8 +3,14 @@ import { useEffect, useState } from 'react';
 
 function AdminDashboard({ onProductsChanged }) {
   const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState([]);
+
   const [loading, setLoading] = useState(true);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+
   const [message, setMessage] = useState('');
+  const [ordersError, setOrdersError] = useState('');
+
   const [editingId, setEditingId] = useState(null);
 
   const [form, setForm] = useState({
@@ -42,8 +48,40 @@ function AdminDashboard({ onProductsChanged }) {
     }
   };
 
+  // LOAD ALL CUSTOMER ORDERS
+  const loadOrders = async () => {
+    try {
+      setOrdersLoading(true);
+      setOrdersError('');
+
+      const response = await fetch(
+        `${API_URL}/orders/admin/all`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to load customer orders');
+      }
+
+      const data = await response.json();
+      setOrders(data);
+
+    } catch (error) {
+      console.error(error);
+      setOrdersError(error.message);
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
+
+  // LOAD DATA WHEN DASHBOARD OPENS
   useEffect(() => {
     loadProducts();
+    loadOrders();
   }, []);
 
   // REFRESH CUSTOMER CATALOGUE
@@ -181,12 +219,21 @@ function AdminDashboard({ onProductsChanged }) {
     }
   };
 
+  // FORMAT DATE
+  const formatDate = (date) => {
+    if (!date) {
+      return 'Not available';
+    }
+
+    return new Date(date).toLocaleString('en-IN');
+  };
+
   return (
     <div className="admin-dashboard">
 
       <h1>Admin Dashboard</h1>
 
-      <p>Manage your RupnixHub products here.</p>
+      <p>Manage your RupnixHub products and customer orders here.</p>
 
       {/* PRODUCT FORM */}
       <div className="admin-form">
@@ -309,6 +356,98 @@ function AdminDashboard({ onProductsChanged }) {
         >
           Refresh Inventory
         </button>
+
+      </div>
+
+      {/* CUSTOMER ORDERS */}
+      <div className="admin-orders">
+
+        <h2>Customer Orders</h2>
+
+        <p>Total Orders: {orders.length}</p>
+
+        <button
+          type="button"
+          onClick={loadOrders}
+          disabled={ordersLoading}
+        >
+          {ordersLoading ? 'Loading...' : 'Refresh Orders'}
+        </button>
+
+        {ordersError && (
+          <p>{ordersError}</p>
+        )}
+
+        {ordersLoading ? (
+          <p>Loading customer orders...</p>
+        ) : orders.length === 0 ? (
+          <p>No customer orders available.</p>
+        ) : (
+          orders.map((order) => (
+
+            <div
+              className="admin-order-card"
+              key={order.id}
+            >
+
+              <h3>Order #{order.id}</h3>
+
+              <p>
+                Customer: {order.user?.name || 'Unknown'}
+              </p>
+
+              <p>
+                Email: {order.user?.email || 'Not available'}
+              </p>
+
+              <p>
+                Order Date: {formatDate(order.orderDate)}
+              </p>
+
+              <p>
+                Status: {order.status || 'Not available'}
+              </p>
+
+              <h4>Ordered Products</h4>
+
+              {order.items?.length > 0 ? (
+                order.items.map((item) => (
+
+                  <div key={item.id}>
+
+                    <p>
+                      Product: {item.product?.name || 'Unknown Product'}
+                    </p>
+
+                    <p>
+                      Quantity: {item.quantity}
+                    </p>
+
+                    <p>
+                      Price: ₹{Number(item.price).toLocaleString('en-IN')}
+                    </p>
+
+                    <p>
+                      Subtotal: ₹{Number(item.subtotal).toLocaleString('en-IN')}
+                    </p>
+
+                    <hr />
+
+                  </div>
+
+                ))
+              ) : (
+                <p>No product details available.</p>
+              )}
+
+              <h3>
+                Grand Total: ₹{Number(order.totalAmount ?? 0).toLocaleString('en-IN')}
+              </h3>
+
+            </div>
+
+          ))
+        )}
 
       </div>
 
