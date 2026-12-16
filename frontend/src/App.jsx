@@ -38,6 +38,7 @@ function App() {
   const isAdmin = currentUser?.role === 'ADMIN';
 
   // PRODUCT IMAGES
+
   const getProductImage = (name) => {
     const productName = name.toLowerCase();
 
@@ -68,25 +69,67 @@ function App() {
     return 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=500';
   };
 
-  // LOAD PRODUCTS
+  // LOAD PRODUCTS WITH AUTOMATIC RETRY
+
   const loadProducts = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError('');
+    const maxAttempts = 3;
+    const timeoutDuration = 45000;
 
-      const response = await fetch(`${API_URL}/products`);
+    setLoading(true);
+    setError('');
 
-      if (!response.ok) {
-        throw new Error('Unable to fetch products');
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const controller = new AbortController();
+
+      const timeoutId = setTimeout(() => {
+        controller.abort();
+      }, timeoutDuration);
+
+      try {
+        console.log(`Loading products: attempt ${attempt}`);
+
+        const response = await fetch(`${API_URL}/products`, {
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error('Unable to fetch products');
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error('Invalid product response');
+        }
+
+        setProducts(data);
+        setError('');
+        setLoading(false);
+
+        console.log('Products loaded successfully!');
+
+        return;
+
+      } catch (error) {
+        console.error(
+          `Product loading attempt ${attempt} failed:`,
+          error
+        );
+
+        if (attempt === maxAttempts) {
+          setError(
+            'Our store is taking longer than expected to load. Please try again.'
+          );
+
+          setLoading(false);
+          return;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+
+      } finally {
+        clearTimeout(timeoutId);
       }
-
-      const data = await response.json();
-      setProducts(data);
-    } catch (error) {
-      console.error(error);
-      setError('Could not load products. Please try again.');
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -95,6 +138,7 @@ function App() {
   }, [loadProducts]);
 
   // LOAD CART
+
   const loadCart = async () => {
     const token = localStorage.getItem('token');
 
@@ -124,6 +168,7 @@ function App() {
       }));
 
       setCart(formattedCart);
+
     } catch (error) {
       console.error(error);
       setCartMessage(error.message);
@@ -139,6 +184,7 @@ function App() {
   }, [currentUser]);
 
   // LOAD ORDERS
+
   const loadOrders = async () => {
     const token = localStorage.getItem('token');
 
@@ -162,25 +208,31 @@ function App() {
       }
 
       const data = await response.json();
+
       setOrders(data);
+
     } catch (error) {
       console.error(error);
       setOrdersError(error.message);
+
     } finally {
       setOrdersLoading(false);
     }
   };
 
   // OPEN ORDER HISTORY
+
   const openOrderHistory = async () => {
     setShowCart(false);
     setShowAdmin(false);
     setShowOrders(true);
     setOrderMessage('');
+
     await loadOrders();
   };
 
   // LOGIN
+
   const handleLogin = (userData) => {
     setCurrentUser(userData);
     setAuthPage('');
@@ -188,11 +240,13 @@ function App() {
   };
 
   // REGISTER
+
   const handleRegister = () => {
     setAuthPage('login');
   };
 
   // LOGOUT
+
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -209,6 +263,7 @@ function App() {
   };
 
   // ADD TO CART
+
   const addToCart = async (product) => {
     const token = localStorage.getItem('token');
 
@@ -238,7 +293,10 @@ function App() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || 'Could not add product to cart');
+
+        throw new Error(
+          data.message || 'Could not add product to cart'
+        );
       }
 
       await loadCart();
@@ -248,6 +306,7 @@ function App() {
       setShowOrders(false);
       setShowAdmin(false);
       setOrderMessage('');
+
     } catch (error) {
       console.error(error);
       setCartMessage(error.message);
@@ -255,6 +314,7 @@ function App() {
   };
 
   // UPDATE CART
+
   const updateCartQuantity = async (cartItemId, quantity) => {
     const token = localStorage.getItem('token');
 
@@ -275,11 +335,16 @@ function App() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || 'Could not update quantity');
+
+        throw new Error(
+          data.message || 'Could not update quantity'
+        );
       }
 
       await loadCart();
+
       setCartMessage('Cart updated successfully!');
+
     } catch (error) {
       console.error(error);
       setCartMessage(error.message);
@@ -287,6 +352,7 @@ function App() {
   };
 
   // REMOVE FROM CART
+
   const removeFromCart = async (cartItemId) => {
     const token = localStorage.getItem('token');
 
@@ -306,7 +372,9 @@ function App() {
       }
 
       await loadCart();
+
       setCartMessage('Item removed successfully!');
+
     } catch (error) {
       console.error(error);
       setCartMessage(error.message);
@@ -314,6 +382,7 @@ function App() {
   };
 
   // PLACE ORDER
+
   const placeOrder = async () => {
     const token = localStorage.getItem('token');
 
@@ -344,7 +413,9 @@ function App() {
 
         try {
           const data = await response.json();
+
           errorMessage = data.message || errorMessage;
+
         } catch {
           // Keep default error message.
         }
@@ -354,18 +425,23 @@ function App() {
 
       await loadCart();
 
-      setOrderMessage('🎉 Your order has been placed successfully!');
+      setOrderMessage(
+        '🎉 Your order has been placed successfully!'
+      );
 
       await loadOrders();
+
     } catch (error) {
       console.error(error);
       setOrderMessage(error.message);
+
     } finally {
       setPlacingOrder(false);
     }
   };
 
   // CART CALCULATIONS
+
   const cartCount = cart.reduce(
     (total, item) => total + item.quantity,
     0
@@ -380,14 +456,23 @@ function App() {
     <div className="app">
 
       {/* NAVBAR */}
+
       <header className="navbar">
 
         <h1 className="logo">RupnixHub.</h1>
 
         <nav>
-          <a href="#home" onClick={() => setShowAdmin(false)}>Home</a>
-          <a href="#products" onClick={() => setShowAdmin(false)}>Products</a>
-          <a href="#about">About</a>
+          <a href="#home" onClick={() => setShowAdmin(false)}>
+            Home
+          </a>
+
+          <a href="#products" onClick={() => setShowAdmin(false)}>
+            Products
+          </a>
+
+          <a href="#about">
+            About
+          </a>
         </nav>
 
         <div className="navbar-actions">
@@ -457,9 +542,11 @@ function App() {
           )}
 
         </div>
+
       </header>
 
       {/* LOGIN */}
+
       {authPage === 'login' && (
         <Login
           onLogin={handleLogin}
@@ -468,6 +555,7 @@ function App() {
       )}
 
       {/* REGISTER */}
+
       {authPage === 'register' && (
         <Register
           onRegister={handleRegister}
@@ -476,6 +564,7 @@ function App() {
       )}
 
       {/* ADMIN DASHBOARD */}
+
       {showAdmin && isAdmin && authPage === '' && (
         <AdminDashboard
           onProductsChanged={loadProducts}
@@ -483,6 +572,7 @@ function App() {
       )}
 
       {/* SHOPPING CART */}
+
       {showCart && !isAdmin && (
         <section className="cart-section">
 
@@ -513,19 +603,24 @@ function App() {
                     <h3>{item.name}</h3>
 
                     <p>
-                      Price: ₹{Number(item.price).toLocaleString('en-IN')}
+                      Price: ₹
+                      {Number(item.price).toLocaleString('en-IN')}
                     </p>
 
                     <p>Quantity: {item.quantity}</p>
 
                     <p>
-                      Subtotal: ₹{item.subtotal.toLocaleString('en-IN')}
+                      Subtotal: ₹
+                      {item.subtotal.toLocaleString('en-IN')}
                     </p>
 
                     <button
                       className="cart-button"
                       onClick={() =>
-                        updateCartQuantity(item.cartItemId, item.quantity - 1)
+                        updateCartQuantity(
+                          item.cartItemId,
+                          item.quantity - 1
+                        )
                       }
                       disabled={item.quantity <= 1}
                     >
@@ -535,7 +630,10 @@ function App() {
                     <button
                       className="cart-button"
                       onClick={() =>
-                        updateCartQuantity(item.cartItemId, item.quantity + 1)
+                        updateCartQuantity(
+                          item.cartItemId,
+                          item.quantity + 1
+                        )
                       }
                     >
                       +
@@ -564,6 +662,7 @@ function App() {
               >
                 {placingOrder ? 'Placing Order...' : 'Place Order'}
               </button>
+
             </>
           )}
 
@@ -571,6 +670,7 @@ function App() {
       )}
 
       {/* ORDER HISTORY */}
+
       {showOrders && !isAdmin && (
         <section className="order-history">
 
@@ -580,49 +680,59 @@ function App() {
 
           {ordersError && <p>{ordersError}</p>}
 
-          {!ordersLoading && !ordersError && orders.length === 0 && (
-            <p>You haven't placed any orders yet.</p>
-          )}
+          {!ordersLoading &&
+            !ordersError &&
+            orders.length === 0 && (
+              <p>You haven't placed any orders yet.</p>
+            )}
 
-          {!ordersLoading && !ordersError && orders.map((order) => (
-            <div className="order-card" key={order.id}>
+          {!ordersLoading &&
+            !ordersError &&
+            orders.map((order) => (
+              <div className="order-card" key={order.id}>
 
-              <h3>Order #{order.id}</h3>
+                <h3>Order #{order.id}</h3>
 
-              <p>
-                <strong>Order Date:</strong>{' '}
-                {new Date(order.orderDate).toLocaleString('en-IN')}
-              </p>
+                <p>
+                  <strong>Order Date:</strong>{' '}
+                  {new Date(order.orderDate).toLocaleString('en-IN')}
+                </p>
 
-              <p>
-                <strong>Status:</strong> {order.status}
-              </p>
+                <p>
+                  <strong>Status:</strong> {order.status}
+                </p>
 
-              <h4>Ordered Products</h4>
+                <h4>Ordered Products</h4>
 
-              {order.items?.map((item) => (
-                <div className="order-item" key={item.id}>
+                {order.items?.map((item) => (
+                  <div className="order-item" key={item.id}>
 
-                  <p><strong>{item.product.name}</strong></p>
-                  <p>Quantity: {item.quantity}</p>
+                    <p>
+                      <strong>{item.product.name}</strong>
+                    </p>
 
-                  <p>
-                    Price: ₹{Number(item.price).toLocaleString('en-IN')}
-                  </p>
+                    <p>Quantity: {item.quantity}</p>
 
-                  <p>
-                    Subtotal: ₹{Number(item.subtotal).toLocaleString('en-IN')}
-                  </p>
+                    <p>
+                      Price: ₹
+                      {Number(item.price).toLocaleString('en-IN')}
+                    </p>
 
-                </div>
-              ))}
+                    <p>
+                      Subtotal: ₹
+                      {Number(item.subtotal).toLocaleString('en-IN')}
+                    </p>
 
-              <h3>
-                Total: ₹{Number(order.totalAmount).toLocaleString('en-IN')}
-              </h3>
+                  </div>
+                ))}
 
-            </div>
-          ))}
+                <h3>
+                  Total: ₹
+                  {Number(order.totalAmount).toLocaleString('en-IN')}
+                </h3>
+
+              </div>
+            ))}
 
           <button
             className="cart-button"
@@ -636,6 +746,7 @@ function App() {
       )}
 
       {/* HOMEPAGE */}
+
       {authPage === '' && !showAdmin && (
 
         <main>
@@ -643,7 +754,10 @@ function App() {
           <section className="hero" id="home">
 
             <div>
-              <p className="tagline">WELCOME TO RUPNIXHUB</p>
+
+              <p className="tagline">
+                WELCOME TO RUPNIXHUB
+              </p>
 
               <h2>Discover Products You'll Love.</h2>
 
@@ -655,11 +769,13 @@ function App() {
               <a href="#products" className="shop-button">
                 Shop Now
               </a>
+
             </div>
 
           </section>
 
           {/* PRODUCTS */}
+
           <section className="products-section" id="products">
 
             <h2>Featured Products</h2>
@@ -668,62 +784,100 @@ function App() {
               Explore our popular collection.
             </p>
 
-            {loading && <p>Loading products...</p>}
+            {loading && (
+              <div className="loading-container">
 
-            {error && <p>{error}</p>}
+                <div className="loading-spinner"></div>
+
+                <h3>Waking up RupnixHub...</h3>
+
+                <p>
+                  We're getting our store ready.
+                  Please wait while we load the latest products for you.
+                </p>
+
+              </div>
+            )}
+
+            {error && (
+              <div className="error-container">
+
+                <p>{error}</p>
+
+                <button
+                  className="add-button"
+                  onClick={loadProducts}
+                  disabled={loading}
+                >
+                  Try Again
+                </button>
+
+              </div>
+            )}
 
             {!loading && !error && products.length === 0 && (
               <p>No products available.</p>
             )}
 
-            <div className="product-grid">
+            {!loading && !error && (
 
-              {products.map((product) => (
-                <div className="product-card" key={product.id}>
+              <div className="product-grid">
 
-                  <div className="product-image">
-                    <img
-                      src={getProductImage(product.name)}
-                      alt={product.name}
-                      onError={(event) => {
-                        event.currentTarget.style.display = 'none';
-                      }}
-                    />
+                {products.map((product) => (
+                  <div className="product-card" key={product.id}>
+
+                    <div className="product-image">
+
+                      <img
+                        src={getProductImage(product.name)}
+                        alt={product.name}
+                        onError={(event) => {
+                          event.currentTarget.style.display = 'none';
+                        }}
+                      />
+
+                    </div>
+
+                    <h3>{product.name}</h3>
+
+                    <p>{product.description}</p>
+
+                    <h4>
+                      ₹
+                      {Number(product.price).toLocaleString('en-IN')}
+                    </h4>
+
+                    <p>
+                      {product.quantity > 0
+                        ? `In stock: ${product.quantity}`
+                        : 'Out of stock'}
+                    </p>
+
+                    <button
+                      className="add-button"
+                      onClick={() => addToCart(product)}
+                      disabled={product.quantity <= 0}
+                    >
+                      {product.quantity <= 0
+                        ? 'Out of Stock'
+                        : 'Add to Cart'}
+                    </button>
+
                   </div>
+                ))}
 
-                  <h3>{product.name}</h3>
+              </div>
 
-                  <p>{product.description}</p>
-
-                  <h4>
-                    ₹{Number(product.price).toLocaleString('en-IN')}
-                  </h4>
-
-                  <p>
-                    {product.quantity > 0
-                      ? `In stock: ${product.quantity}`
-                      : 'Out of stock'}
-                  </p>
-
-                  <button
-                    className="add-button"
-                    onClick={() => addToCart(product)}
-                    disabled={product.quantity <= 0}
-                  >
-                    {product.quantity <= 0 ? 'Out of Stock' : 'Add to Cart'}
-                  </button>
-
-                </div>
-              ))}
-
-            </div>
+            )}
 
           </section>
 
         </main>
+
       )}
 
       {/* FOOTER */}
+
       <footer id="about">
         <p>© 2026 RupnixHub. All rights reserved.</p>
       </footer>
